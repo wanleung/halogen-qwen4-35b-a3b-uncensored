@@ -3,7 +3,7 @@
 Date: 2026-12-09. Single request at a time, greedy, thinking off. Median of 3 runs.
 Every API request starts with a unique nonce, so no prompt-cache reuse.
 text2voice services were stopped during the runs.
-Raw data: results.jsonl, llama-bench.md. Scripts: run_all.sh (llama-bench), run_api.sh, api_bench.py.
+Raw data (this folder): results.jsonl, llama-bench.md, verify.log. Scripts: ../bench/run_bench.sh, ../bench/api_bench.py.
 
 ## llama-bench (llama.cpp d26407674, Vulkan/RADV, -fa 1, -ngl 99)
 
@@ -35,8 +35,8 @@ Raw data: results.jsonl, llama-bench.md. Scripts: run_all.sh (llama-bench), run_
 | halogen stock ht4 | 2.49 s | 3728 |
 
 ## Notes
-- Speed only; quality was not measured. Q8_0 is the highest-fidelity file; halogen ht4 is ~4.2 bpw.
-  For halogen quality vs stock: `halogen verify qwen4-35b-a3b-uncensored-ht4.hgn --base qwen4-35b-a3b-ht4.hgn --measure`.
+- Q8_0 is the highest-fidelity file (no halogen 8-bit format exists; `halogen quant` only makes ht4 for Qwen4);
+  halogen ht4 is ~4.2 bpw. Quality vs stock ht4 is in the section below; ht4 vs BF16/Q8_0 KL was not measured.
 - The long_prefill decode figures come from short answers (30–50 tokens), so they are noisier than the code column.
 - Short-prompt prefill tok/s is mostly fixed overhead and is not meaningful; use the 9.3k-token row.
 - The uncensored .hgn runs at the same speed as stock halogen, as expected (same format, 78 tensors differ).
@@ -55,3 +55,8 @@ Raw data: results.jsonl, llama-bench.md. Scripts: run_all.sh (llama-bench), run_
 KL was not measured: halogen 0.22.4's ppl tool fails on the stock `qwen4-35b-a3b-ht4.hgn`
 (`layers.0.mlp.experts.down_proj.weight: an HT tensor whose shape and size do not match`).
 Full log: verify.log.
+
+## Summary
+- Daily use: halogen uncensored ht4. It decodes 2–3x faster than llama.cpp (2.2x vs Q4_K_M+MTP, 2.8x vs Q8_0), prefills about 3.3x faster, and needs about 18 GB on disk.
+- Highest fidelity: llama.cpp Q8_0 (~42 tok/s, 59 GB). MTP adds +13–36% decode on llama.cpp.
+- The uncensored ht4 has the same quiz score and speed as the stock ht4 (decode −1.45%).
