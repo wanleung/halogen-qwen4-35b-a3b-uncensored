@@ -1,0 +1,33 @@
+15:41:40 halogen verify --measure: qwen4-35b-a3b-uncensored-ht4.hgn against qwen4-35b-a3b-ht4.hgn, work in /models/.halogen/work/verify-qwen4-35b-a3b-uncensored-ht4.hgn
+halogen: oom_score_adj 0 -> 500: if the host runs out of memory, the kernel ends this server before the desktop session or the container runtime (HALOGEN_OOM_SCORE_ADJ=0 leaves it)
+halogen: halogen-flash-server 0.22.4, mode verify
+verify: qwen4-35b-a3b-uncensored-ht4.hgn: a checkpoint (model id qwen4-35b-a3b-ht4-qwen4-35b-a3b-uncensored-ht4), against qwen4-35b-a3b-ht4.hgn (qwen4-35b-a3b-ht4); HT codebook: trunk pk16, experts pk16
+verify: container  PASS  PASS /models/qwen4-35b-a3b-uncensored-ht4.hgn: 1687 tensors, 17.13 GiB, v2, model_id qwen4-35b-a3b-ht4-qwen4-35b-a3b-uncensored-ht4; header, table, layout, payload sizes, checksums, codebooks and scales OK; geometry checked on 1005 tensors (682 with no rule)
+verify: family     PASS  qwen4-35b-a3b
+verify: binding    PASS  1005 tensors, every one the base's shape
+verify: card       PASS  qwen4-35b-a3b-uncensored-ht4.card.json matches the files; it says STATIC-ONLY (made 2026-12-09T14:59:51Z with halogen verify 1.0)
+15:42:36   a checkpoint: about 2.2 h (the quiz on both, KL, the speed line; measured 132 min); the GPU to itself
+verify: qwen4-35b-a3b-uncensored-ht4.hgn: a checkpoint (model id qwen4-35b-a3b-ht4-qwen4-35b-a3b-uncensored-ht4), against qwen4-35b-a3b-ht4.hgn (qwen4-35b-a3b-ht4); the static check PASSED (4 checks)
+verify: measuring (work dir /work); the engine loads twice, minutes each
+verify: quiz: the base, 120 items x 2 seeds, 1 in flight
+verify:   seed 1: 77 / 120
+verify:   seed 2: 83 / 120
+verify: quiz: the artifact, 120 items x 2 seeds, 1 in flight
+verify:   seed 1: 80 / 120
+verify:   seed 2: 80 / 120
+verify: speed: 8 blocks, a fresh start each, A B B A A B B A
+verify:   block 1 base      100.79 tok/s decode, 1421.42 tok/s prefill, 7.254 tokens a round (14.1 s; 2855.7 MHz, 118.7 W)
+verify:   block 2 artifact   99.13 tok/s decode, 1418.92 tok/s prefill, 8.401 tokens a round (13.3 s; 2854.5 MHz, 118.3 W)
+verify:   block 3 artifact  101.42 tok/s decode, 1434.52 tok/s prefill, 8.401 tokens a round (13.1 s; 2883.5 MHz, 118.4 W)
+verify:   block 4 base      102.89 tok/s decode, 1426.93 tok/s prefill, 7.254 tokens a round (13.8 s; 2889.0 MHz, 118.3 W)
+verify:   block 5 base      102.67 tok/s decode, 1429.71 tok/s prefill, 7.254 tokens a round (13.8 s; 2888.8 MHz, 118.0 W)
+verify:   block 6 artifact  101.48 tok/s decode, 1425.17 tok/s prefill, 8.401 tokens a round (13.1 s; 2885.8 MHz, 118.1 W)
+verify:   block 7 artifact  101.35 tok/s decode, 1433.13 tok/s prefill, 8.401 tokens a round (13.1 s; 2883.7 MHz, 117.6 W)
+verify:   block 8 base      102.96 tok/s decode, 1433.76 tok/s prefill, 7.254 tokens a round (13.7 s; 2890.8 MHz, 118.1 W)
+verify: speed: LOSS, mean -1.45% (95% [-1.789, -1.11]), resolves 0.444%, base drift 2.153%; prefill NULL, mean -0.001%
+verify: quiz: UNDERPOWERED, delta +0.000 (95% [-0.054, 0.054]) b 21 c 21 of 240, margin 5 points; the interval [-0.054, 0.054] does not rule out a 5-point loss: about 2x the items or seeds
+verify:   KL: the base, the reference distribution (92304 positions)
+NOT MEASURED ppl on qwen4-35b-a3b-ht4.hgn failed (1): checkpoint: layers.0.mlp.experts.down_proj.weight: an HT tensor whose shape and size do not match
+verify: NOT MEASURED: ppl on qwen4-35b-a3b-ht4.hgn failed (1): checkpoint: layers.0.mlp.experts.down_proj.weight: an HT tensor whose shape and size do not match
+checkpoint: mapped 18.4 GB, NOT pinned (Pin::None)
+checkpoint: mapped 18.4 GB, NOT pinned (Pin::None)

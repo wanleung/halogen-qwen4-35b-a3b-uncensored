@@ -42,3 +42,16 @@ Raw data: results.jsonl, llama-bench.md. Scripts: run_all.sh (llama-bench), run_
 - The uncensored .hgn runs at the same speed as stock halogen, as expected (same format, 78 tensors differ).
 - Halogen containers must run under docker with `--group-add 44 --group-add 993`; rootless podman with runc
   cannot open /dev/kfd here.
+
+## Quality: `halogen verify --measure` vs stock ht4 (halogen 0.22.4)
+
+| | stock ht4 | uncensored ht4 |
+|---|---|---|
+| quiz seed 1 / seed 2 | 77 / 83 of 120 | 80 / 80 of 120 |
+| quiz total | 160 / 240 | 160 / 240 (delta 0.0, 95% CI ±5.4 pts, "underpowered") |
+| decode (verify speed blocks) | 102.3 tok/s | 100.8 tok/s (−1.45%, CI −1.8 to −1.1%) |
+| prefill | 1,428 tok/s | 1,428 tok/s |
+
+KL was not measured: halogen 0.22.4's ppl tool fails on the stock `qwen4-35b-a3b-ht4.hgn`
+(`layers.0.mlp.experts.down_proj.weight: an HT tensor whose shape and size do not match`).
+Full log: verify.log.
