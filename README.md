@@ -22,6 +22,30 @@ Decode tok/s, one request at a time, greedy, thinking off:
 
 Full tables and notes: [results/RESULTS.md](results/RESULTS.md). Raw: `results/results.jsonl`, `results/llama-bench.md`.
 
+## Serve (512k context)
+
+```
+hf download wanleung/halogen-qwen4-35b-a3b-uncensored-ht4 --local-dir ~/halogen-qwen4-uncensored
+MODELS=~/halogen-qwen4-uncensored VISION=1 CTX=524288 KV_POOL=524288 ./serve/halogen-server.sh start
+```
+
+- `serve/halogen-server.sh` (start, stop, restart, status, logs, run) runs the halogen 0.22.4 container under docker.
+  It serves an OpenAI- and Anthropic-compatible API on port 8731.
+- `serve/halogen-qwen4.service` is a systemd user unit that runs the same script at boot. Edit the `/path/to`
+  lines, copy it to `~/.config/systemd/user/`, then run `systemctl --user enable --now halogen-qwen4` and
+  `loginctl enable-linger`.
+- **Context:** halogen's default is 262,144 tokens per request, but the Qwen4 engine's native context is 1,048,576
+  (no YaRN needed). `CTX=524288` sets `HALOGEN_CTX` to accept 512k. Without it, longer prompts are refused with
+  `the prompt does not fit ... raise the context (HALOGEN_CTX)`.
+- **Memory:** `KV_POOL=524288` (`HALOGEN_KV_POOL_POSITIONS`) keeps the KV pool at about 12.6 GiB (about 24 KiB per
+  position), the same as the 262k default. Left unset, halogen sizes the pool to 2 × CTX, about 25 GiB for 512k.
+  With a fixed pool, a single 512k request can use the whole pool, and other requests wait.
+- **Prefill and timeouts:** very long prompts take minutes to prefill. Engram (the 19 GiB n-gram table in
+  `-ngram.hgn`) is read through the page cache, so leave RAM free for it and raise client and proxy timeouts.
+- **Defaults:** `BIND=0.0.0.0` with no API key. Use `BIND=127.0.0.1` to keep the server local-only.
+- **Tested:** the server starts and reports `context_length: 524288`. Quality and speed past 262k have not been
+  measured.
+
 ## Why not convert the GGUF?
 
 halogen 0.22.4's `convert` and its direct GGUF loading only accept **Qwen3.8-Flash-Next** GGUFs
@@ -50,6 +74,7 @@ GGUF_DIR=... LLAMA_BIN=... MODELS=~/halogen-models-qwen4 ./bench/run_bench.sh
 - `bench/api_bench.py` times any OpenAI-compatible server (TTFT, prefill and decode tok/s); every request starts
   with a unique nonce so prompt caches are never reused.
 - `bench/run_bench.sh` runs llama-bench, llama-server (with and without the MTP draft head) and halogen.
+- `serve/` holds the start script and systemd unit (see [Serve](#serve-512k-context)).
 
 ### GPU access from containers
 

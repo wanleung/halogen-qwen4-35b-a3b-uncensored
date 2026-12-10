@@ -1,0 +1,28 @@
+# halogen server: Qwen4-35B-A3B-Uncensored on the Strix Halo GPU (docker).
+# Manage with /path/to/halogen-server.sh start|stop|restart|status|logs, or systemctl --user.
+# Change settings with: systemctl --user edit halogen-qwen4   (then restart)
+[Unit]
+Description=halogen Qwen4-35B-A3B-Uncensored server (OpenAI/Anthropic API on :8731)
+After=network-online.target
+
+[Service]
+Environment=MODEL=qwen4-35b-a3b-uncensored-ht4
+Environment=MODELS=/path/to/halogen-qwen4-uncensored
+Environment=VISION=1
+Environment=KV_SLOTS=4
+Environment=CTX=524288
+Environment=KV_POOL=524288
+Environment=PORT=8731
+# Listens on all interfaces with no API key. Set BIND=127.0.0.1 to keep it local-only.
+Environment=BIND=0.0.0.0
+ExecStart=/path/to/halogen-server.sh run
+ExecStop=/usr/bin/docker stop -t 30 halogen-qwen4
+# docker run exits 143 when the container is stopped by SIGTERM; that is a clean stop
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=300
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target
