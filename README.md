@@ -60,6 +60,34 @@ is refused by halogen 0.22.4's `lora_to_hgn.py`: 26 of its 78 tensors are routed
 only knows Qwen3.8-27B as a base. Since that LoRA is the exact low-rank form of the edit, quantizing the merged BF16
 weights gives the same model.
 
+## Your own abliteration: the heretic fork
+
+This build quantizes OpenUncensored's hand-tuned edit; heretic was not used. To search for your own edit of
+[Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B), use
+[github.com/wanleung/heretic](https://github.com/wanleung/heretic). The original
+[p-e-w/heretic](https://github.com/p-e-w/heretic) is archived and skips Qwen4's routed experts.
+
+- **The problem:** Transformers 5 stores the routed experts of Qwen4 (and Qwen3 MoE, Qwen3.5 MoE, DeepSeek V3/V4,
+  Mixtral and others) as one 3D tensor per layer, `mlp.experts.down_proj` (`[256, 2048, 512]` for Qwen4). Original
+  heretic only finds experts stored as separate modules, so it silently edits only attention and the shared expert.
+  OpenUncensored reports that an attention-only edit cost 6 MMLU points, while also editing the 256 routed experts
+  kept MMLU flat.
+- **The fix:** the Abliteration modifier edits fused experts as their own component, with a rank-r LoRA per expert
+  (PEFT `target_parameters`), in all row-normalization modes including MPOA. The merged model keeps the original
+  parameter names, so `scripts/quant.sh` (`halogen quant`) can build an `.hgn` from it.
+  `modify_fused_experts = false` reproduces original heretic.
+- **Setup:** `pip install -U git+https://github.com/wanleung/heretic.git`, and in `config.toml` (the default
+  modifier, ARA, does not edit fused experts):
+
+  ```toml
+  modifiers = [
+      { plugin = "heretic.modifiers.abliteration.Abliteration" },
+  ]
+  ```
+
+- **Status:** tested on tiny random Qwen3 MoE and Qwen4 models; not yet run on the full model (about 110 GB in BF16,
+  55.5B parameters including Engram). No refusal or quality numbers exist yet for a heretic-made Qwen4.
+
 ## Reproduce
 
 ```
