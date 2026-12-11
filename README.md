@@ -74,7 +74,8 @@ This build quantizes OpenUncensored's hand-tuned edit; heretic was not used. To 
   kept MMLU flat.
 - **The fix:** the Abliteration modifier edits fused experts as their own component, with a rank-r LoRA per expert
   (PEFT `target_parameters`), in all row-normalization modes including MPOA. The merged model keeps the original
-  parameter names, so `scripts/quant.sh` (`halogen quant`) can build an `.hgn` from it.
+  parameter names, so `halogen quant` can build an `.hgn` from it:
+  `SOURCE=<heretic output folder> NAME=qwen4-35b-a3b-heretic-ht4 ./scripts/quant.sh`.
   `modify_fused_experts = false` reproduces original heretic.
 - **Setup:** `pip install -U git+https://github.com/wanleung/heretic.git`, and in `config.toml` (the default
   modifier, ARA, does not edit fused experts):
