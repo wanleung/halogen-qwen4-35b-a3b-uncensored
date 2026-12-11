@@ -74,8 +74,7 @@ This build quantizes OpenUncensored's hand-tuned edit; heretic was not used. To 
   kept MMLU flat.
 - **The fix:** the Abliteration modifier edits fused experts as their own component, with a rank-r LoRA per expert
   (PEFT `target_parameters`), in all row-normalization modes including MPOA. The merged model keeps the original
-  parameter names, so `halogen quant` can build an `.hgn` from it:
-  `SOURCE=<heretic output folder> NAME=qwen4-35b-a3b-heretic-ht4 ./scripts/quant.sh`.
+  parameter names, so `halogen quant` can build an `.hgn` from it (see "Build the halogen files" below).
   `modify_fused_experts = false` reproduces original heretic.
 - **Setup:** `pip install -U git+https://github.com/wanleung/heretic.git`, and in `config.toml` (the default
   modifier, ARA, does not edit fused experts):
@@ -86,18 +85,33 @@ This build quantizes OpenUncensored's hand-tuned edit; heretic was not used. To 
   ]
   ```
 
+- **Build the halogen files:** save heretic's merged model (BF16), then point `scripts/quant.sh` at it with
+  `SOURCE` and choose a new `NAME`:
+
+  ```
+  MODELS=~/halogen-models-qwen4 SOURCE=~/heretic-out/qwen4 \
+    NAME=qwen4-35b-a3b-heretic-ht4 ./scripts/quant.sh
+  ```
+
+  It writes `NAME.hgn` and `NAME-ngram.hgn` into `MODELS` (about 1.5–2 h on a Strix Halo) and runs
+  `halogen verify --measure` against the stock file. Serve it with `MODELS=~/halogen-models-qwen4
+  MODEL=qwen4-35b-a3b-heretic-ht4 ./serve/halogen-server.sh start`.
 - **Status:** tested on tiny random Qwen3 MoE and Qwen4 models; not yet run on the full model (about 110 GB in BF16,
-  55.5B parameters including Engram). No refusal or quality numbers exist yet for a heretic-made Qwen4.
+  55.5B parameters including Engram), and the `SOURCE` path of `quant.sh` has not been run end to end. No refusal
+  or quality numbers exist yet for a heretic-made Qwen4.
 
 ## Reproduce
 
 ```
 MODELS=~/halogen-models-qwen4 WORK=~/qwen4-work ./scripts/quant.sh      # ~250 GB disk, ~1.5-2 h GPU, then verify
+MODELS=~/halogen-models-qwen4 SOURCE=~/my-bf16-edit NAME=my-qwen4-ht4 ./scripts/quant.sh   # your own BF16 weights
 GGUF_DIR=... LLAMA_BIN=... MODELS=~/halogen-models-qwen4 ./bench/run_bench.sh
 ```
 
-- `scripts/quant.sh` downloads halogen's stock Qwen4 files and the BF16 uncensored weights, builds the calibration
-  text, runs `halogen quant` and `halogen verify --measure`.
+- `scripts/quant.sh` downloads halogen's stock Qwen4 files (the quantization reference) and the BF16 uncensored
+  weights, builds the calibration text, runs `halogen quant` and `halogen verify --measure`. `SOURCE` uses a local
+  BF16 safetensors folder with `config.json` instead of downloading (for example a merged heretic model), and `NAME`
+  sets the output name (default `qwen4-35b-a3b-uncensored-ht4`).
 - `scripts/make_calibration.py` turns UltraChat parquet into `{"messages": [...]}` JSONL.
 - `scripts/gguf_tensor_types.py` lists the quant type of every tensor in a GGUF.
 - `bench/api_bench.py` times any OpenAI-compatible server (TTFT, prefill and decode tok/s); every request starts
